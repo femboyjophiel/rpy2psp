@@ -23,7 +23,7 @@ rpy2psp supports the part of Ren'Py that dialogue-driven visual novels use. Anyt
 
 ## Text
 
-Text tags `b`, `i`, `u`, `s`, `color`, `size`, `font`, `a` (shown, not followed), `cps`, `w`, `p`, `nw`, `fast`, `space`, `vspace`, and `[variable]` interpolation (`[name]`, `[name.attr]`, `[name[key]]`) with the `!t !u !l !c !q !r !s !i` flags and format specs. Line breaking follows the CJK rules (no closing punctuation at a line start), so Chinese, Japanese and Korean games work when their font is available.
+Text tags `b`, `i`, `u`, `s`, `color`, `size`, `font`, `a` (shown, not followed), `cps`, `w`, `p`, `nw`, `fast`, `space`, `vspace`, and `[variable]` interpolation (`[name]`, `[name.attr]`, `[name[key]]`) with the `!t !u !l !c !q !r !s !i` flags and format specs. Legacy `%(name)s` fields use the same variable lookup as `[name]`. Escape a literal field as `%%(name)s`. Line breaking follows the CJK rules (no closing punctuation at a line start), so Chinese, Japanese and Korean games work when their font is available.
 
 Character options: `color`, `who_*`, `what_*`, `window_*`, `image`, `kind`, `dynamic`, `name`, `ctc`, `ctc_position`, `voice_tag`, `show_side_image`, `show_two_window`. Side images come from `side <tag> <attributes>` images.
 

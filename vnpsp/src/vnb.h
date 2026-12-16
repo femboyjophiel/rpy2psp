@@ -145,6 +145,7 @@ typedef struct vn_script {
     vn_asset_def *assets;
 
     uint32_t title, version;    /* META; VN_NONE32 when absent */
+    uint16_t main_menu_background;
 } vn_script;
 
 /* Takes ownership of `data` (malloc'd). On failure writes a reason into err. */

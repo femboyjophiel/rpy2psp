@@ -574,6 +574,10 @@ static void draw_glyph(const vn_font *f, const vn_glyph *g, float x, float y, fl
     float uv[8] = {g->x, g->y, (float)(g->x + g->w), g->y, (float)(g->x + g->w), (float)(g->y + g->h), g->x,
                    (float)(g->y + g->h)};
     gfx_tex *tex = f->pages[g->page];
+    if (g->color) {
+        gfx_draw_quad(tex, xy, uv, color | 0x00FFFFFFu, 0, NULL);
+        return;
+    }
     uint32_t clut[256];
     int n = f->fmt == GFX_T4 ? 16 : 256;
     int passes = (style & TS_BOLD) ? 2 : 1;

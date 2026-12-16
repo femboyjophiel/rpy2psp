@@ -33,6 +33,8 @@ class PackOptions:
     outline: int = 1
     pcm_limit: float = 1.0
     fallback_font: str = None
+    compatibility_mode: bool = False
+    korean_font: str = None
 
 
 # ---- entry encoders -----------------------------------------------------------------------
@@ -75,7 +77,8 @@ def font_entry(atlas):
     pages_off = _align(4 + len(head) + 12 * len(atlas.pages) + len(glyphs), 16)
     table, body = bytearray(), bytearray()
     for data, rows in atlas.pages:
-        table += struct.pack("<HHII", fonts.PAGE, rows, pages_off + len(body), len(data))
+        flags = 0x8000 if fonts.color_page(data, rows) else 0
+        table += struct.pack("<HHII", fonts.PAGE | flags, rows, pages_off + len(body), len(data))
         body += data
         body += b"\0" * (_align(len(body), 16) - len(body))
     pre = b"FNT1" + head + bytes(table) + bytes(glyphs)
@@ -89,7 +92,10 @@ def read_font_entry(blob):
     pos = 4 + 16
     pages = []
     for _ in range(npages):
-        _, rows, off, ln = struct.unpack_from("<HHII", blob, pos)
+        width, rows, off, ln = struct.unpack_from("<HHII", blob, pos)
+        stride = fonts.PAGE * 4 if width & 0x8000 else fonts.PAGE // 2 if fmt == fonts.GE_T4 else fonts.PAGE
+        if (width & 0x7FFF) != fonts.PAGE or not 0 < rows <= fonts.PAGE or ln != rows * stride or off + ln > len(blob):
+            raise AssetError("invalid font page")
         pages.append((blob[off:off + ln], rows))
         pos += 12
     glyphs = {}
@@ -126,29 +132,58 @@ def build_fonts(game, manifest, options, language):
     outline = options.outline if manifest.get("config", {}).get("outlines") else 0
     built = {}
     result = []
+    candidates = []
+    hangul = {c for c in chars if "가" <= c <= "힣"}
+    if options.korean_font and hangul:
+        _, kr = fonts.find_font(game, options.korean_font, language, options.font_dirs)
+        cov = fonts.coverage_of(kr)
+        candidates.append((kr, {c for c in hangul if ord(c) in cov}, set()))
+    for name in (options.fallback_font or "").split(","):
+        if not name.strip():
+            continue
+        _, fb = fonts.find_font(game, name.strip(), language, options.font_dirs)
+        cov = fonts.coverage_of(fb)
+        available = {c for c in chars if ord(c) in cov}
+        preferred = set()
+        if fonts.is_color_font(fb):
+            preferred = {c for c in available if 0x2600 <= ord(c) <= 0x27BF or 0x1F000 <= ord(c) <= 0x1FAFF}
+        candidates.append((fb, preferred, available))
+
     for key, name, size, source_dir in font_plan(manifest, options):
         label, data = fonts.find_font(game, name, language, options.font_dirs, source_dir)
         cov = fonts.coverage_of(data)
-        missing = sorted({c for c in chars if ord(c) not in cov and c not in "\n\r\t" and ord(c) >= 32})
-        if missing and options.fallback_font:
-            # characters the main font lacks come from the fallback font (same size)
-            _, fb = fonts.find_font(game, options.fallback_font, language, options.font_dirs)
-            fbcov = fonts.coverage_of(fb)
-            still = [c for c in missing if ord(c) not in fbcov]
-            if still:
-                raise AssetError(f"{len(still)} characters are in neither {name} nor the fallback font: "
-                                 f"{''.join(still[:30])}")
-        elif missing:
-            raise AssetError(f"font {name} lacks {len(missing)} characters the story uses: {''.join(missing[:30])} "
-                             f"(pass --fallback-font)")
+        # Reserve preferred faces before assigning missing characters in fallback order.
+        selected = set()
+        fallbacks = []
+        for fb, preferred, _ in candidates:
+            if preferred - selected:
+                fallbacks.append((fb, preferred - selected))
+                selected.update(preferred)
+        remaining = {c for c in chars if ord(c) >= 32 and ord(c) not in cov} - selected
+        for fb, _, available in candidates:
+            covered = remaining & available
+            if covered:
+                fallbacks.append((fb, covered))
+                selected.update(covered)
+                remaining -= covered
+        remaining = sorted(remaining)
+        if remaining:
+            if options.compatibility_mode:
+                print(f"warning: compatibility mode: ignoring {len(remaining)} "
+                      f"unsupported character(s): {''.join(repr(c) for c in remaining[:30])}")
+            else:
+                raise AssetError(
+                    f"{len(remaining)} characters are in neither {name} nor the fallback fonts: "
+                    f"{''.join(repr(c) for c in remaining[:30])}"
+                )
         cache_key = (label, size, outline)
         if cache_key not in built:
-            main = fonts.build_atlas(data, size, [c for c in chars if c not in missing], outline)
+            main = fonts.build_atlas(data, size, [c for c in chars if c not in selected], outline)
             sources = [(data, set(main.glyphs))]
             atlas = main
-            if missing:
-                extra = fonts.build_atlas(fb, size, missing, outline)
-                atlas = merge_atlases(main, extra)
+            for fb, covered in fallbacks:
+                extra = fonts.build_atlas(fb, size, covered, outline)
+                atlas = merge_atlases(atlas, extra)
                 sources.append((fb, set(extra.glyphs)))
             built[cache_key] = (atlas, sources)
         result.append((key, built[cache_key], label))

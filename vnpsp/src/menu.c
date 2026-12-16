@@ -589,6 +589,13 @@ static void draw_history(vn_engine *e)
 
 void ui_draw(vn_engine *e)
 {
+    if (e->mode == MODE_MAIN_MENU &&
+        e->script.main_menu_background != VN_NONE16) {
+        const view v = e->sctx.v;
+        scene_draw_disp_at(&e->sctx, e->script.main_menu_background, v.ox, GFX_H - v.oy, 1.0f);
+        gfx_fill_rect(0, 0, GFX_W, GFX_H, gfx_rgba(0, 0, 0, 125));
+    }
+
     const vn_font *f = eng_font(e, FONT_INTERFACE);
     if (e->mode == MODE_MAIN_MENU || e->overlay_return == MODE_MAIN_MENU) {
         text_layout tl;
@@ -607,12 +614,24 @@ void ui_draw(vn_engine *e)
     } else {
         gfx_fill_rect(0, 0, GFX_W, GFX_H, gfx_rgba(0, 0, 0, 150));
     }
+
     switch (e->mode) {
-    case MODE_MAIN_MENU: draw_list(e, main_items, 4, 130); break;
-    case MODE_GAME_MENU: draw_list(e, game_items, (int)VN_ARRAY_LEN(game_items), 40); break;
-    case MODE_SAVE: case MODE_LOAD: draw_slots(e); break;
-    case MODE_SETTINGS: draw_settings(e); break;
-    case MODE_HISTORY: draw_history(e); break;
+    case MODE_MAIN_MENU:
+        draw_list(e, main_items, 4, 130);
+        break;
+    case MODE_GAME_MENU:
+        draw_list(e, game_items, (int)VN_ARRAY_LEN(game_items), 40);
+        break;
+    case MODE_SAVE:
+    case MODE_LOAD:
+        draw_slots(e);
+        break;
+    case MODE_SETTINGS:
+        draw_settings(e);
+        break;
+    case MODE_HISTORY:
+        draw_history(e);
+        break;
     case MODE_CONFIRM: {
         draw_panel(60, 90, GFX_W - 120, 90, gfx_rgba(0, 0, 0, 230), WHITE);
         text_layout tl;
@@ -625,12 +644,16 @@ void ui_draw(vn_engine *e)
         for (int i = 0; i < 2; i++) {
             float x = 140.0f + 120.0f * (float)i;
             bool sel = e->ui_cursor == i;
-            draw_panel(x, 145, 80, (float)f->line_h + 8, sel ? gfx_rgba(60, 90, 160, 255) : gfx_rgba(255, 255, 255, 30),
+            draw_panel(x, 145, 80, (float)f->line_h + 8,
+                       sel ? gfx_rgba(60, 90, 160, 255) : gfx_rgba(255, 255, 255, 30),
                        sel ? WHITE : gfx_rgba(255, 255, 255, 80));
-            text_draw_plain(f, opts[i], x + (80 - text_measure_plain(f, opts[i])) / 2, 149, WHITE);
+            text_draw_plain(f, opts[i],
+                            x + (80 - text_measure_plain(f, opts[i])) / 2,
+                            149, WHITE);
         }
         break;
     }
-    default: break;
+    default:
+        break;
     }
 }

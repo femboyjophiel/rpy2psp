@@ -46,7 +46,8 @@ The output folder's name matters: saves go to `ms0:/PSP/SAVEDATA/<folder name>/`
 | `--language <name>` | Build a translation from `game/tl/<name>/`, for example `--language japanese` |
 | `--ignore-rpyc` | Ignore compiled-only scripts, useful when stale `.rpyc` files remain after source scripts are removed |
 | `--font-dir <dir>` | Extra folder to search for fonts (repeatable) |
-| `--fallback-font <file>` | Font for characters the game's own fonts lack |
+| `--fallback-font <files>` | Comma-separated fallback fonts. Include a bitmap color emoji font such as `NotoColorEmoji.ttf` to prefer color emoji. |
+| `--korean-font <file>` | Use this font for Hangul syllables even inside a custom font tag. For example, use `NotoSansCJK-Regular.ttc`. |
 | `--font-size <px>` | Text size on the PSP (default 14) |
 | `--title <text>` | Title in the PSP menu (default: the game's `config.name`) |
 | `--icon <image>` | ICON0 image (default: `config.window_icon`, else `gui/window_icon.png`) |

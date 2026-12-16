@@ -327,7 +327,11 @@ def build_container(prog):
              (b"TRAN", bytes(trans)), (b"SHOW", bytes(shows)), (b"AUDI", bytes(audio)),
              (b"CHAN", bytes(chans)), (b"ASET", bytes(assets))]
     meta = [prog.config.get(k) for k in ("name", "version")]
-    secs.append((b"META", b"".join(_u32(st.intern(str(v)) if v else None) for v in meta)))
+    secs.append((
+        b"META",
+        b"".join(_u32(st.intern(str(v)) if v else None) for v in meta)
+        + _u16(prog.main_menu_background)
+    ))
     secs.append((b"STRS", _pack_strings(st.items)))
 
     header_len = 12 + 12 * len(secs)

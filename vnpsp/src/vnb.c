@@ -101,6 +101,7 @@ bool vn_script_load(vn_script *s, uint8_t *data, size_t size, char *err, size_t 
     s->file = data;
     s->size = size;
     s->title = s->version = VN_NONE32;
+    s->main_menu_background = VN_NONE16;
     if (size < 12 || memcmp(data, "VNB1", 4) != 0) return fail(err, errcap, "not a VNB1 file");
     if (vn_le16(data + 4) != 2) return fail(err, errcap, "unsupported version (recompile the game)");
     uint32_t nsec = vn_le32(data + 8);
@@ -329,11 +330,14 @@ bool vn_script_load(vn_script *s, uint8_t *data, size_t size, char *err, size_t 
             (d->transform != VN_NONE16 && d->transform >= s->ntransforms))
             return fail(err, errcap, "bad displayable reference");
     }
-
     if (find_section(data, size, "META", &sec) && sec.size >= 8) {
         uint32_t t = vn_le32(sec.p), v = vn_le32(sec.p + 4);
         if (str_ok(s, t)) s->title = t;
         if (str_ok(s, v)) s->version = v;
+        if (sec.size >= 10) {
+            uint16_t bg = vn_le16(sec.p + 8);
+            if (bg < s->ndisps) s->main_menu_background = bg;
+        }
     }
 #undef SECTION
 #undef CHECK_RD

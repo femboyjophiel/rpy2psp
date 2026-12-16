@@ -13,7 +13,7 @@ from PIL import Image
 from rpy2psp import eboot
 from rpy2psp.cli import main as cli_main
 
-SYSTEM_FONTS = [r"C:\Windows\Fonts\arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+SYSTEM_FONTS = ["/usr/share/fonts/TTF/DejaVuSans.ttf", r"C:\Windows\Fonts\arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                 "/System/Library/Fonts/Supplemental/Arial.ttf"]
 ENGINE_SFO = {"MEMSIZE": 2, "APP_VER": "01.00", "BOOTABLE": 1, "CATEGORY": "MG", "DISC_ID": "UCJS10041",
               "DISC_VERSION": "1.00", "PARENTAL_LEVEL": 1, "PSP_SYSTEM_VER": "1.00", "REGION": 0x8000,
@@ -177,6 +177,20 @@ class BuildCommandTest(unittest.TestCase):
         with Image.open(io.BytesIO(s["PIC1.PNG"])) as im:
             self.assertEqual(im.getpixel((0, 0)), (10, 20, 30))
         self.assertIn("ms0:/PSP/SAVEDATA/TinyTale/", text)
+
+    def test_failed_rebuild_keeps_previous_script(self):
+        out = os.path.join(self.tmp, "TinyTale")
+        os.mkdir(out)
+        script = os.path.join(out, "script.vnb")
+        with open(script, "wb") as f:
+            f.write(b"previous script")
+        with open(self.engine, "wb") as f:
+            f.write(b"invalid engine")
+        rc, _, err = self.run_cli("build", self.game, "-o", out, "--engine", self.engine)
+        self.assertEqual(rc, 1)
+        self.assertIn("not a PBP", err)
+        with open(script, "rb") as f:
+            self.assertEqual(f.read(), b"previous script")
 
     def test_options_override_title_and_images(self):
         icon = os.path.join(self.tmp, "icon.png")

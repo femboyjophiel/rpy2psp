@@ -14,12 +14,12 @@ import soundfile
 from PIL import Image
 
 from rpy2psp.assets import audio, fonts, images, movies
-from rpy2psp.assets.pack import PackOptions, build_pack, read_font_entry, read_pack, read_texture_entry, verify_pack
+from rpy2psp.assets.pack import font_entry, PackOptions, build_pack, read_font_entry, read_pack, read_texture_entry, verify_pack
 from rpy2psp.compiler.compile import compile_game
 from rpy2psp.compiler.reader import load_game
 
 SYSTEM_FONTS = [r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\segoeui.ttf",
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf"]
+                "/usr/share/fonts/TTF/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf"]
 
 
 def system_font():
@@ -108,6 +108,20 @@ class ImageTest(unittest.TestCase):
 
 
 class FontTest(unittest.TestCase):
+    def test_bitmap_emoji_at_dialogue_size(self):
+        path = "/usr/share/fonts/noto/NotoColorEmoji.ttf"
+        if not os.path.isfile(path):
+            self.skipTest("no bitmap emoji font")
+        with open(path, "rb") as f:
+            data = f.read()
+        atlas = fonts.build_atlas(data, 14, "🌻", 1)
+        self.assertLess(atlas.glyphs[ord("🌻")]["h"], 24)
+        stored = read_font_entry(font_entry(atlas))
+        pixels = fonts.page_pixels(stored, 0)
+        self.assertEqual(pixels.shape[-1], 4)
+        self.assertTrue(np.any((pixels[..., 0] != pixels[..., 2]) & (pixels[..., 3] > 128)))
+        self.assertEqual(fonts.verify_atlas(data, atlas), 0)
+
     def test_find_font_next_to_its_definition(self):
         root = tempfile.mkdtemp(prefix="rpy2psp-font-")
         self.addCleanup(shutil.rmtree, root, True)

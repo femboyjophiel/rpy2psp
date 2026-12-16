@@ -19,7 +19,7 @@ from rpy2psp.compiler.compile import compile_game
 from rpy2psp.compiler.reader import load_game
 
 SYSTEM_FONTS = [r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\segoeui.ttf",
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf"]
+                "/usr/share/fonts/TTF/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf"]
 
 # 441 Hz at 44.1 kHz is exactly 100 samples per period, so a 2 s track loops without a seam.
 MUSIC_HZ = 441
@@ -88,7 +88,7 @@ label start:
     centered "{size=+10}Centered text{/size}"
     $ name = renpy.input("Your name?", default="Pat", length=12)
     $ player_name = name.strip() or "Pat"
-    p "My name is [player_name!u] and visits are [visits:03d]."
+    p "My name is [player_name!u] and visits are [visits:03d]. %(player_name)s [player_name] %%(player_name)s"
     call counting(3)
     "Back from the call, _return is [_return]."
     $ roll = renpy.random.randint(1, 6)

@@ -32,6 +32,7 @@ typedef struct vn_glyph {
     int16_t bx, by;
     uint16_t adv64;
     uint8_t page;
+    bool color;
 } vn_glyph;
 
 typedef struct vn_font {

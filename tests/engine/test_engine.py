@@ -86,7 +86,7 @@ class ReferenceTest(unittest.TestCase):
         text = field(lines, "text")
         rng = random.Random(0)
         roll, pick = rng.randint(1, 6), rng.choice(["a", "b", "c"])
-        for expected in ("My name is ROBIN and visits are 000.", "Counting 3 times; visits now 3.",
+        for expected in ("My name is ROBIN and visits are 000. Robin Robin %(player_name)s", "Counting 3 times; visits now 3.",
                          "Back from the call, _return is 6.", f"Random roll {roll}, pick {pick}.",
                          "Escapes: {{braces}} and [brackets]], 100% sure.",
                          "«Temporary smile.{w=0.3} Then a pause.{w} Click to go on. And this part extends the line.»"):

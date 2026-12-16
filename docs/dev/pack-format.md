@@ -84,7 +84,7 @@ The header is 20 bytes:
 
 Then come the pages, then the glyphs:
 
-- **Pages** (12 bytes each): u16 width (512), u16 rows, u32 offset, u32 size. Page data is swizzled for the GE: blocks of 16 bytes x 8 rows. Pages are 512 pixels wide and `rows` tall, where `rows` is a multiple of 8.
+- **Pages** (12 bytes each): u16 width (512), u16 rows, u32 offset, u32 size. Bit 15 of width marks a linear RGBA8888 page for color glyphs. Other pages use the font’s indexed format, swizzled in blocks of 16 bytes × 8 rows. Pages are 512 pixels wide and `rows` tall, where `rows` is a multiple of 8.
 - **Glyphs** (20 bytes each, sorted by code point): u32 code point, u16 x, u16 y, u16 w, u16 h, i16 bearing x, i16 bearing y (from the baseline up to the bitmap top), u16 advance in 1/64 pixel, u8 page, u8 reserved.
 
 Pixel formats:

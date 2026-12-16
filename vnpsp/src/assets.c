@@ -98,12 +98,15 @@ static vn_font *font_load(vn_assets *a, uint32_t index)
     vn_rd_bytes(&r, 3);
     if (r.bad || (f->fmt != GFX_T4 && f->fmt != GFX_T8) || f->npages == 0 || f->line_h <= 0) goto bad;
     f->pages = vn_calloc(f->npages, sizeof *f->pages);
+    bool color[256] = {false};
     uint16_t *rows = vn_calloc(f->npages, sizeof *rows);
     for (uint8_t i = 0; i < f->npages; i++) {
         uint16_t width = vn_rd_u16(&r);
+        color[i] = (width & 0x8000u) != 0;
+        width &= 0x7FFFu;
         rows[i] = vn_rd_u16(&r);
         uint32_t off = vn_rd_u32(&r), len = vn_rd_u32(&r);
-        size_t need = (size_t)rows[i] * (f->fmt == GFX_T4 ? 256u : 512u);
+        size_t need = (size_t)rows[i] * (color[i] ? 2048u : f->fmt == GFX_T4 ? 256u : 512u);
         if (r.bad || width != 512 || rows[i] == 0 || rows[i] > 512 || rows[i] % 8 || off % 16 || off > size ||
             len > size - off || len < need) {
             free(rows);
@@ -111,7 +114,7 @@ static vn_font *font_load(vn_assets *a, uint32_t index)
         }
         uint8_t th = 0;
         while ((1u << th) < rows[i]) th++;
-        gfx_tex_desc d = {f->fmt, true, 512, rows[i], 9, th, 512, blob + off, len};
+        gfx_tex_desc d = {color[i] ? GFX_8888 : f->fmt, !color[i], 512, rows[i], 9, th, 512, blob + off, len};
         f->pages[i] = gfx_tex_create(&d);
         if (!f->pages[i]) {
             free(rows);
@@ -136,6 +139,7 @@ static vn_font *font_load(vn_assets *a, uint32_t index)
             free(rows);
             goto bad;
         }
+        g->color = color[g->page];
     }
     free(rows);
     return f;

@@ -50,7 +50,8 @@ def cmd_disasm(args):
 def _pack_options(args):
     from .assets.pack import PackOptions
     return PackOptions(font_dirs=args.font_dir or [], font_size=args.font_size, name_font_size=args.font_size,
-                       pcm_limit=args.pcm_limit, fallback_font=args.fallback_font)
+                       pcm_limit=args.pcm_limit, fallback_font=args.fallback_font,
+                       korean_font=args.korean_font, compatibility_mode=args.compatibility_mode)
 
 
 def _load_manifest(args):
@@ -130,7 +131,6 @@ def cmd_build(args):
     if comp.errors:
         print(f"{len(comp.errors)} unsupported construct(s); nothing written.", file=sys.stderr)
         return 1
-    script = write_outputs(comp, args.out)
     manifest = comp.manifest()
     game = load_game(args.game)
     try:
@@ -143,6 +143,8 @@ def cmd_build(args):
         return 1
     finally:
         game.close()
+    # Keep the previous script and manifest intact if packing or EBOOT creation fails.
+    script = write_outputs(comp, args.out)
     with open(os.path.join(args.out, "data.pak"), "wb") as f:
         f.write(data)
     with open(os.path.join(args.out, "EBOOT.PBP"), "wb") as f:
@@ -207,7 +209,8 @@ def cmd_coverage(args):
 
 def _add_pack_args(p):
     p.add_argument("--font-dir", action="append", help="extra folder to search for fonts (repeatable)")
-    p.add_argument("--fallback-font", help="font for characters the game font lacks")
+    p.add_argument("--fallback-font", help="comma-separated fallback fonts, including color emoji")
+    p.add_argument("--korean-font", help="preferred font for Hangul syllables, including inside font tags")
     p.add_argument("--font-size", type=int, default=14)
     p.add_argument("--pcm-limit", type=float, default=1.0, help="effects up to this many seconds stay PCM")
 
@@ -244,6 +247,7 @@ def main(argv=None):
         p.add_argument("game")
         p.add_argument("-o", "--out", required=True, help="folder with manifest.json (data.pak goes here)")
         p.add_argument("--manifest")
+        p.add_argument("--compatibility-mode", action="store_true", help="allow missing font glyphs")
         _add_pack_args(p)
         p.set_defaults(fn=fn)
     p = sub.add_parser("disasm", help="print a readable listing of script.vnb")

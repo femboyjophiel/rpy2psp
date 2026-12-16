@@ -35,6 +35,11 @@ TAG_RE = re.compile(r"\{\{|\{(/?)([^}=\s]*)(?:=([^}]*))?\}")
 INTERP_FIELD_RE = re.compile(r"^\s*([A-Za-z_][\w.]*)((?:\[[^\[\]]+\])*)(?:![rstiulcq]+)*(?::[^\[\]]*)?\s*$")
 
 
+def legacy_fields(s):
+    """Use the same lookup as [name], preserving escaped %% for the runtime."""
+    return re.sub(r"%%|%\(([A-Za-z_]\w*)\)s", lambda m: "[" + m[1] + "]" if m[1] else "%%", s)
+
+
 def interpolations(s):
     """Bodies of [field] interpolations in a Ren'Py string; `[[` is an escaped bracket."""
     out, i, n = [], 0, len(s)
@@ -390,6 +395,18 @@ class Compiler:
         self.ui_file = False
         self.scan_images_dir()
         self.scan_audio_dir()
+        self.main_menu_background = None
+        if self.game.exists("gui/main_menu.png"):
+            r = {"op": "file", "path": "gui/main_menu.png"}
+            key = "img/" + recipe_key(r)
+            aid = self.asset(key, A_IMAGE, {"recipe": r})
+            w, h = self.recipe_size(r)
+            did = self._disp(
+                Disp(D_TEXTURE, asset=aid, width=float(w), height=float(h)),
+                json.dumps(r),
+            )
+            self.disp_recipes[did] = r
+            self.main_menu_background = did
         self.init_entry = AsmLabel("__init__")
         self.defaults_entry = AsmLabel("__defaults__")
         self.asm.place(self.init_entry)
@@ -1118,7 +1135,7 @@ class Compiler:
         if c.name is not None and not isinstance(c.name, str):
             raise CompileError(where, "character name must be a string")
         if c.name is not None:
-            c.name = self.tr(c.name)
+            c.name = legacy_fields(self.tr(c.name))
             self.check_text(c.name, where)
         for key, value in list(k.items()):
             if key in ("color", "who_color"):
@@ -1387,7 +1404,7 @@ class Compiler:
         self.texts.add(unicodedata.normalize("NFC", plain))
 
     def display_text(self, s, where):
-        s = unicodedata.normalize("NFC", self.tr(s))
+        s = legacy_fields(unicodedata.normalize("NFC", self.tr(s)))
         self.check_text(s, where)
         return s
 
