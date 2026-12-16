@@ -111,11 +111,13 @@ def font_plan(manifest, options):
     cfg = manifest.get("fonts", {})
     out = []
     for role, keys in FONT_ROLES.items():
-        name = next((cfg[k] for k in keys if cfg.get(k)), DEFAULT_FONT)
+        setting = next((k for k in keys if cfg.get(k)), None)
+        name = cfg[setting] if setting else DEFAULT_FONT
+        location = manifest.get("font_locations", {}).get(setting)
         size = options.name_font_size if role == "name" else options.font_size
-        out.append((f"font/{role}", name, size))
+        out.append((f"font/{role}", name, size, location))
     for face in manifest.get("text_fonts", []):
-        out.append((f"font/face/{face}", face, options.font_size))
+        out.append((f"font/face/{face}", face, options.font_size, None))
     return out
 
 
@@ -124,8 +126,8 @@ def build_fonts(game, manifest, options, language):
     outline = options.outline if manifest.get("config", {}).get("outlines") else 0
     built = {}
     result = []
-    for key, name, size in font_plan(manifest, options):
-        label, data = fonts.find_font(game, name, language, options.font_dirs)
+    for key, name, size, source_dir in font_plan(manifest, options):
+        label, data = fonts.find_font(game, name, language, options.font_dirs, source_dir)
         cov = fonts.coverage_of(data)
         missing = sorted({c for c in chars if ord(c) not in cov and c not in "\n\r\t" and ord(c) >= 32})
         if missing and options.fallback_font:

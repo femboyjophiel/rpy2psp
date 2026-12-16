@@ -268,10 +268,11 @@ def recipe_key(recipe):
 # ---- the compiler ------------------------------------------------------------------
 
 class Compiler:
-    def __init__(self, game, language=None, compatibility_mode=False):
+    def __init__(self, game, language=None, compatibility_mode=False, ignore_rpyc=False):
         self.game = game
         self.language = language
         self.compatibility_mode = compatibility_mode
+        self.ignore_rpyc = ignore_rpyc
         self.errors = []
         self.warnings = []
         self.strings = StringTable()
@@ -296,6 +297,7 @@ class Compiler:
         self.static = {}
         self.assigned = set()
         self.config = {"screen_width": None, "screen_height": None, "fonts": {}, "outlines": False}
+        self.font_locations = {}
         self.tl_blocks = {}
         self.tl_strings = {}
         self.tl_used = set()
@@ -374,7 +376,11 @@ class Compiler:
     # -- top level ----------------------------------------------------------------
     def compile(self):
         prelude = parse_rpy_text(PRELUDE, "<prelude>")
-        files, read_errors = read_scripts(self.game, self.language)
+        if self.ignore_rpyc:
+            for rel in self.game.files():
+                if rel.lower().endswith(".rpyc") and not self.game.exists(rel[:-1]):
+                    self.warn(rel, "compiled script ignored (--ignore-rpyc)")
+        files, read_errors = read_scripts(self.game, self.language, self.ignore_rpyc)
         self.errors.extend(read_errors)
         self.files = files
         all_files = [("<prelude>", prelude, False)] + [(f.rel, f.nodes, f.ui) for f in files]
@@ -610,6 +616,8 @@ class Compiler:
             if isinstance(value, str):
                 key = name if self.language is None or not self._in_tl else name
                 self.config["fonts"][key] = value
+                source = where.rsplit(":", 1)[0]
+                self.font_locations[key] = os.path.dirname(source).replace("\\", "/")
         elif "outlines" in name and value:
             self.config["outlines"] = True
         elif name in ("config.name", "config.window_title", "config.version"):
@@ -2075,6 +2083,7 @@ class Compiler:
             "source_size": [self.width, self.height],
             "config": {k: v for k, v in self.config.items() if k not in ("fonts",)},
             "fonts": fonts,
+            "font_locations": dict(self.font_locations),
             "text_fonts": sorted(self.text_fonts),
             # The engine's main menu shows the title and version (META section).
             "glyphs": "".join(sorted(set("".join(self.texts)) | set(chr(c) for c in range(32, 127))
@@ -2149,9 +2158,9 @@ def _color_matrix(kind, a):
     raise ValueError(kind)
 
 
-def compile_game(path, language=None, listed=(), compatibility_mode=False):
+def compile_game(path, language=None, listed=(), compatibility_mode=False, ignore_rpyc=False):
     game = load_game(path, listed)
     try:
-        return Compiler(game, language, compatibility_mode).compile()
+        return Compiler(game, language, compatibility_mode, ignore_rpyc).compile()
     finally:
         game.close()

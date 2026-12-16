@@ -13,6 +13,7 @@ textures:
 
 import io
 import os
+import posixpath
 import unicodedata
 
 import numpy as np
@@ -27,12 +28,14 @@ PAGE = 512
 PAD = 1
 
 
-def find_font(game, name, language=None, font_dirs=()):
+def find_font(game, name, language=None, font_dirs=(), source_dir=None):
     """Locate a font named by the game; returns (label, bytes). Raises AssetError with the searched places."""
     cands = []
     if language:
         cands += [f"tl/{language}/{name}", f"tl/{language}/fonts/{name}"]
     cands += [name, "fonts/" + name]
+    if source_dir:
+        cands.append(posixpath.normpath(posixpath.join(source_dir, name)))
     for c in cands:
         rel = game.resolve(c)
         if rel is not None and rel not in game.listed:

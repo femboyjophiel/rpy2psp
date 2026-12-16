@@ -44,6 +44,7 @@ The output folder's name matters: saves go to `ms0:/PSP/SAVEDATA/<folder name>/`
 | Option | Effect |
 |---|---|
 | `--language <name>` | Build a translation from `game/tl/<name>/`, for example `--language japanese` |
+| `--ignore-rpyc` | Ignore compiled-only scripts, useful when stale `.rpyc` files remain after source scripts are removed |
 | `--font-dir <dir>` | Extra folder to search for fonts (repeatable) |
 | `--fallback-font <file>` | Font for characters the game's own fonts lack |
 | `--font-size <px>` | Text size on the PSP (default 14) |
@@ -53,7 +54,7 @@ The output folder's name matters: saves go to `ms0:/PSP/SAVEDATA/<folder name>/`
 | `--pcm-limit <s>` | Sound effects up to this length stay uncompressed PCM (default 1.0) |
 | `--engine <EBOOT.PBP>` | The vnpsp engine to wrap |
 
-**Fonts.** Ren'Py games often use fonts that come with the Ren'Py SDK rather than with the game: DejaVuSans (`renpy/common` in the SDK) and, for Chinese, Japanese and Korean, SourceHanSansLite (`sdk-fonts`). When the build says a font is missing, pass those SDK folders with `--font-dir`. Only the characters the game uses are converted.
+**Fonts.** Font files are searched in the game root, `fonts/`, and next to the script that defines the font. Ren'Py games can also use SDK fonts not shipped with the game: DejaVuSans (`renpy/common` in the SDK) and, for Chinese, Japanese and Korean, SourceHanSansLite (`sdk-fonts`). When one of those SDK fonts is missing, pass its folder with `--font-dir`. Only the characters the game uses are converted.
 
 **Movies** need ffmpeg on the PATH.
 

@@ -960,7 +960,7 @@ def tl_language(rel):
     return None
 
 
-def read_scripts(game, language=None):
+def read_scripts(game, language=None, ignore_rpyc=False):
     """Parse every script of `game`. Translation folders other than `language` are skipped."""
     from .rpyc_decode import RpycError, decode_rpyc
 
@@ -970,7 +970,7 @@ def read_scripts(game, language=None):
         low = rel.lower()
         if low.endswith(".rpy"):
             stems.setdefault(rel[:-4], {})[".rpy"] = rel
-        elif low.endswith(".rpyc"):
+        elif low.endswith(".rpyc") and not ignore_rpyc:
             stems.setdefault(rel[:-5], {})[".rpyc"] = rel
     out, errors = [], []
     for stem in sorted(stems):
@@ -980,7 +980,7 @@ def read_scripts(game, language=None):
         variants = stems[stem]
         rel = variants.get(".rpy") or variants[".rpyc"]
         ui = os.path.basename(rel).rsplit(".", 1)[0] + ".rpy" in UI_FILES
-        if rel.endswith(".rpy"):
+        if rel.lower().endswith(".rpy"):
             src = decode_source(game.read(rel))
             nodes = parse_rpy_text(src, rel)
             out.append(ScriptFile(rel, nodes, ui, lang, ".rpy"))

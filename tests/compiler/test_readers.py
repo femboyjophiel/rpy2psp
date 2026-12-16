@@ -13,7 +13,7 @@ import zlib
 from rpy2psp.compiler.bytecode import disassemble_container
 from rpy2psp.compiler.compile import compile_game
 from rpy2psp.compiler.lexer import LineLexer, Line, renpy_string, renpy_triple_string
-from rpy2psp.compiler.reader import Game, Say, parse_rpy_text
+from rpy2psp.compiler.reader import Game, Say, parse_rpy_text, read_scripts
 from rpy2psp.compiler.rpa import RpaArchive, RpaError, load_index, write_rpa3
 from rpy2psp.compiler.rpyc_decode import RPYC2_HEADER, RpycError, decode_rpyc
 
@@ -163,6 +163,31 @@ class RpycTest(unittest.TestCase):
         evil2 = zlib.compress(b"cbuiltins\neval\n(S'1'\ntR.")
         with self.assertRaises(RpycError):
             decode_rpyc(evil2, "evil.rpyc")
+
+    def test_ignore_orphaned_rpyc_and_read_uppercase_source(self):
+        _, _, make = self.fake
+        data = self.write_rpyc([make("Label", name="start", parameters=None, hide=False, linenumber=1, block=[])])
+        root = tempfile.mkdtemp(prefix="rpy2psp-rpyc-ignore-")
+        self.addCleanup(shutil.rmtree, root, True)
+        with open(os.path.join(root, "orphan.rpyc"), "wb") as f:
+            f.write(data)
+        game = Game(root)
+        self.addCleanup(game.close)
+        scripts, errors = read_scripts(game, ignore_rpyc=True)
+        self.assertEqual((scripts, errors), ([], []))
+        comp = compile_game(root, ignore_rpyc=True)
+        self.assertTrue(any("compiled script ignored (--ignore-rpyc)" in warning for warning in comp.warnings))
+
+        with open(os.path.join(root, "orphan.RPY"), "w", encoding="utf-8") as f:
+            f.write('label start:\n    "Source wins."\n')
+        game.close()
+        game = Game(root)
+        self.addCleanup(game.close)
+        scripts, errors = read_scripts(game)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(scripts), 1)
+        self.assertEqual(scripts[0].rel, "orphan.RPY")
+        self.assertEqual(scripts[0].source, ".rpy")
 
 
 if __name__ == "__main__":

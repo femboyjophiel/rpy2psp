@@ -108,6 +108,18 @@ class ImageTest(unittest.TestCase):
 
 
 class FontTest(unittest.TestCase):
+    def test_find_font_next_to_its_definition(self):
+        root = tempfile.mkdtemp(prefix="rpy2psp-font-")
+        self.addCleanup(shutil.rmtree, root, True)
+        os.makedirs(os.path.join(root, "gui"))
+        with open(os.path.join(root, "gui", "Local.ttf"), "wb") as f:
+            f.write(b"font bytes")
+        game = load_game(root)
+        self.addCleanup(game.close)
+        label, data = fonts.find_font(game, "Local.ttf", source_dir="gui")
+        self.assertEqual(label, "gui/Local.ttf")
+        self.assertEqual(data, b"font bytes")
+
     def test_atlas_round_trip_with_vietnamese_and_outline(self):
         with open(system_font(), "rb") as f:
             data = f.read()
@@ -158,6 +170,28 @@ class AudioTest(unittest.TestCase):
 
 
 class PackTest(unittest.TestCase):
+    def test_font_definition_location_is_in_manifest(self):
+        root = tempfile.mkdtemp(prefix="rpy2psp-font-origin-")
+        self.addCleanup(shutil.rmtree, root, True)
+        os.makedirs(os.path.join(root, "gui"))
+        with open(os.path.join(root, "gui", "options.rpy"), "w", encoding="utf-8") as f:
+            f.write('define gui.text_font = "Local.ttf"\n')
+        with open(os.path.join(root, "script.rpy"), "w", encoding="utf-8") as f:
+            f.write('label start:\n    "Hello."\n')
+        with open(os.path.join(root, "gui", "Local.ttf"), "wb") as f:
+            f.write(b"font bytes")
+
+        comp = compile_game(root)
+        self.assertEqual(comp.errors, [])
+        manifest = comp.manifest()
+        self.assertEqual(manifest["font_locations"]["gui.text_font"], "gui")
+        game = load_game(root)
+        self.addCleanup(game.close)
+        label, data = fonts.find_font(game, manifest["fonts"]["gui.text_font"],
+                                      source_dir=manifest["font_locations"]["gui.text_font"])
+        self.assertEqual(label, "gui/Local.ttf")
+        self.assertEqual(data, b"font bytes")
+
     def test_compile_pack_verify(self):
         font = system_font()
         root = tempfile.mkdtemp(prefix="rpy2psp-pack-")
