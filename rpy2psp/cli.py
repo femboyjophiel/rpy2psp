@@ -29,7 +29,7 @@ def report(comp, stream):
 
 
 def cmd_compile(args):
-    comp = compile_game(args.game, args.language)
+    comp = compile_game(args.game, args.language, compatibility_mode=args.compatibility_mode)
     report(comp, sys.stderr)
     if comp.errors:
         print(f"{len(comp.errors)} unsupported construct(s); nothing written.", file=sys.stderr)
@@ -123,7 +123,7 @@ def cmd_build(args):
     except (EbootError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-    comp = compile_game(args.game, args.language)
+    comp = compile_game(args.game, args.language, compatibility_mode=args.compatibility_mode)
     report(comp, sys.stderr)
     if comp.errors:
         print(f"{len(comp.errors)} unsupported construct(s); nothing written.", file=sys.stderr)
@@ -217,6 +217,8 @@ def main(argv=None):
     p.add_argument("game", help="game folder (the one holding game/, or game/ itself)")
     p.add_argument("-o", "--out", required=True, help="output folder; its name becomes the save folder on the PSP")
     p.add_argument("--language", help="translation compiled in (tl/<language>)")
+    p.add_argument("--compatibility-mode", action="store_true",
+                   help="skip unsupported statements with warnings; other errors still stop the build")
     p.add_argument("--engine", help="vnpsp EBOOT.PBP to wrap (default: next to rpy2psp, or $RPY2PSP_ENGINE)")
     p.add_argument("--title", help="XMB title (default: config.name)")
     p.add_argument("--icon", help="image for ICON0 (default: config.window_icon or gui/window_icon.png)")
@@ -227,6 +229,8 @@ def main(argv=None):
     p.add_argument("game", help="game folder (the one holding game/, or game/ itself)")
     p.add_argument("-o", "--out", required=True)
     p.add_argument("--language", help="translation compiled in (tl/<language>)")
+    p.add_argument("--compatibility-mode", action="store_true",
+                   help="skip unsupported statements with warnings; other errors still stop compilation")
     p.set_defaults(fn=cmd_compile)
     for name, fn, text in (("pack", cmd_pack, "convert the assets in manifest.json into data.pak"),
                            ("verify", cmd_verify, "decode data.pak back and compare it with the sources")):

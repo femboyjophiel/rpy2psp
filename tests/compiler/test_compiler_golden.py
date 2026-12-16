@@ -49,10 +49,10 @@ def symbol_values(vm):
 class GoldenTest(unittest.TestCase):
     maxDiff = None
 
-    def compile_case(self, case, language=None):
+    def compile_case(self, case, language=None, **options):
         root = make_game(case)
         self.addCleanup(shutil.rmtree, root, True)
-        return compile_game(root, language)
+        return compile_game(root, language, **options)
 
     def check_golden(self, name, comp):
         self.assertEqual([str(e) for e in comp.errors], [])
@@ -146,6 +146,35 @@ class GoldenTest(unittest.TestCase):
             ("script.rpy:18", "text:interp-expr"),
             ("script.rpy:19", "jump:undefined"),
         ]))
+
+    def test_character_callbacks_are_ignored_with_warning(self):
+        comp = self.compile_case("character_callbacks")
+        self.assertEqual(comp.errors, [])
+        self.assertEqual(len(comp.characters), 6)
+        self.assertEqual(comp.characters[-1].name, "Eileen")
+        self.assertEqual(len(comp.warnings), 2)
+        self.assertTrue(all("was ignored" in warning for warning in comp.warnings))
+        says = [event for event in VM(Program(comp.bytecode())).play() if event[0] == "say"]
+        self.assertEqual(says, [("say", "Eileen", "Hello.")])
+
+    def test_compatibility_mode_skips_unsupported_init_python(self):
+        strict = self.compile_case("compatibility")
+        self.assertEqual([error.feature for error in strict.errors], ["py:stmt:FunctionDef"])
+
+        comp = self.compile_case("compatibility", compatibility_mode=True)
+        self.assertEqual(comp.errors, [])
+        self.assertEqual(len(comp.warnings), 1)
+        self.assertIn("py:stmt:FunctionDef", comp.warnings[0])
+        says = [event for event in VM(Program(comp.bytecode())).play() if event[0] == "say"]
+        self.assertEqual(says, [("say", None, "The story continues.")])
+
+    def test_compatibility_mode_keeps_hard_errors(self):
+        comp = self.compile_case("unsupported", compatibility_mode=True)
+        features = {error.feature for error in comp.errors}
+        self.assertNotIn("py:stmt:FunctionDef", features)
+        self.assertNotIn("stmt:layeredimage", features)
+        self.assertIn("py:call:helper", features)
+        self.assertIn("jump:undefined", features)
 
 
 if __name__ == "__main__":

@@ -268,9 +268,10 @@ def recipe_key(recipe):
 # ---- the compiler ------------------------------------------------------------------
 
 class Compiler:
-    def __init__(self, game, language=None):
+    def __init__(self, game, language=None, compatibility_mode=False):
         self.game = game
         self.language = language
+        self.compatibility_mode = compatibility_mode
         self.errors = []
         self.warnings = []
         self.strings = StringTable()
@@ -312,6 +313,9 @@ class Compiler:
 
     # -- bookkeeping ------------------------------------------------------------
     def error(self, where, msg, feature=None):
+        if self.compatibility_mode and feature and feature.startswith(("stmt:", "py:stmt:")):
+            self.warn(where, f"{msg} [{feature}] ignored in compatibility mode")
+            return
         self.errors.append(CompileError(where, msg, feature))
 
     def warn(self, where, msg):
@@ -972,12 +976,19 @@ class Compiler:
     def static_call(self, name, args, kwargs, node, where, params):
         ev = lambda n: self.static_eval(n, where, params)
         a = [ev(x) for x in args]
-        k = {key: ev(v) for key, v in kwargs.items()}
+        character_call = name in ("Character", "ADVCharacter", "NVLCharacter", "DynamicCharacter") or \
+            (name in self.static and isinstance(self.static[name], CharV))
+        k = {}
+        for key, value in kwargs.items():
+            if character_call and key in ("callback", "condition"):
+                if not (isinstance(value, ast.Constant) and value.value is None):
+                    self.warn(where, f"Character {key}= is not supported and was ignored")
+                continue
+            k[key] = ev(value)
         base = name.split(".")[-1]
         if name in ("_", "__", "_p"):
             return self.tr(a[0]) if a and isinstance(a[0], str) else (a[0] if a else None)
-        if name in ("Character", "ADVCharacter", "NVLCharacter", "DynamicCharacter") or \
-                (name in self.static and isinstance(self.static[name], CharV)):
+        if character_call:
             return self.make_character(name, a, k, where)
         if name in ("Dissolve", "Fade", "Pixellate", "MoveTransition", "Move", "CropMove", "PushMove", "Pause"):
             return self.make_transition(name, a, k, where)
@@ -1118,9 +1129,8 @@ class Compiler:
             elif key == "ctc":
                 c.ctc = self.displayable(value, where) if value is not None else None
             elif key in ("voice_tag", "ctc_position", "ctc_pause", "ctc_timedpause", "show_two_window",
-                         "statement_name", "interact", "mode", "callback", "advance", "condition"):
-                if key in ("callback", "condition") and value is not None:
-                    raise CompileError(where, f"Character {key}= is not supported", "char:kw:" + key)
+                         "statement_name", "interact", "mode", "advance", "condition"):
+                pass
             elif key.startswith(("what_", "who_", "window_", "show_")) or key in ("screen", "retain"):
                 self.warn(where, f"Character style argument {key}= ignored (native text box)")
             else:
@@ -2139,9 +2149,9 @@ def _color_matrix(kind, a):
     raise ValueError(kind)
 
 
-def compile_game(path, language=None, listed=()):
+def compile_game(path, language=None, listed=(), compatibility_mode=False):
     game = load_game(path, listed)
     try:
-        return Compiler(game, language).compile()
+        return Compiler(game, language, compatibility_mode).compile()
     finally:
         game.close()

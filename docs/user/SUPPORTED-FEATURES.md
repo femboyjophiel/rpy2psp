@@ -2,6 +2,8 @@
 
 rpy2psp supports the part of Ren'Py that dialogue-driven visual novels use. Anything else stops the build with the file, the line and a feature name in brackets, for example `[screen:show:custom]`. The machine-readable list is [`tools/census/subset.json`](../../tools/census/subset.json); this page describes it.
 
+`compile` and `build` accept `--compatibility-mode` to skip unsupported Ren'Py statements and unsupported statements in `init python`, reporting each skipped construct as a warning. This mode does not suppress errors for unsupported expressions, unresolved labels, or other constructs that can make the generated script invalid. The default remains strict.
+
 ## Story statements
 
 | Feature | Supported |
